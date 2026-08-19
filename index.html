@@ -336,18 +336,25 @@ let editId = null, deleteId = null;
 let pollTimer = null;
 
 // ---- API ----
-async function gasGet(params) {
+async function gasRequest(params) {
   const url = GAS_URL + '?' + new URLSearchParams(params);
-  const res = await fetch(url);
-  return res.json();
+  const res = await fetch(url, { redirect: 'follow' });
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch(e) {
+    console.error('Parse error:', text.slice(0, 200));
+    throw new Error('レスポンスの解析に失敗しました');
+  }
+}
+
+async function gasGet(params) {
+  return gasRequest(params);
 }
 
 async function gasPost(body) {
-  const res = await fetch(GAS_URL, {
-    method: 'POST',
-    body: JSON.stringify(body)
-  });
-  return res.json();
+  // GASのPOSTはリダイレクト問題があるためGETパラメータで送信
+  return gasRequest({ action: body.action, id: body.id || '', row: body.row ? JSON.stringify(body.row) : '' });
 }
 
 // ---- Load ----
